@@ -1,0 +1,159 @@
+-- === DSYNC VISUALIZER - Sonder.gg Edition ===
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LP = Players.LocalPlayer
+
+local dsyncEnabled = false
+local clientVis, serverVis
+local mainGui, frame, infoLabel, toggleButton
+
+local function createGui()
+    if mainGui then return end
+    
+    mainGui = Instance.new("ScreenGui")
+    mainGui.Name = "SonderGG_DSync"
+    mainGui.ResetOnSpawn = false
+    mainGui.Parent = LP:WaitForChild("PlayerGui")
+    
+    -- Main Frame
+    frame = Instance.new("Frame", mainGui)
+    frame.Size = UDim2.new(0, 340, 0, 200)
+    frame.Position = UDim2.new(0, 20, 0, 80)
+    frame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    frame.BorderSizePixel = 0
+    frame.BackgroundTransparency = 0.05
+    frame.Active = true
+    frame.Draggable = true
+    
+    -- Red Top Bar
+    local topBar = Instance.new("Frame", frame)
+    topBar.Size = UDim2.new(1, 0, 0, 34)
+    topBar.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+    topBar.BorderSizePixel = 0
+    
+    local title = Instance.new("TextLabel", topBar)
+    title.Size = UDim2.new(1, 0, 1, 0)
+    title.BackgroundTransparency = 1
+    title.Text = "SONDER.GG  |  DSYNC VISUALIZER"
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 16
+    
+    -- Info Label
+    infoLabel = Instance.new("TextLabel", frame)
+    infoLabel.Size = UDim2.new(1, -20, 0, 90)
+    infoLabel.Position = UDim2.new(0, 10, 0, 40)
+    infoLabel.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    infoLabel.BackgroundTransparency = 0.3
+    infoLabel.TextColor3 = Color3.fromRGB(255, 90, 90)
+    infoLabel.TextScaled = true
+    infoLabel.Font = Enum.Font.GothamSemibold
+    infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+    infoLabel.TextYAlignment = Enum.TextYAlignment.Top
+    infoLabel.Text = "DSYNC: OFF\n\nPress ON or Y to enable"
+    
+    -- Toggle Button
+    toggleButton = Instance.new("TextButton", frame)
+    toggleButton.Size = UDim2.new(0.9, 0, 0, 40)
+    toggleButton.Position = UDim2.new(0.05, 0, 0, 145)
+    toggleButton.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+    toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleButton.Font = Enum.Font.GothamBold
+    toggleButton.TextSize = 18
+    toggleButton.Text = "ENABLE DSYNC"
+    
+    -- Button Hover Effect
+    toggleButton.MouseEnter:Connect(function()
+        toggleButton.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+    end)
+    toggleButton.MouseLeave:Connect(function()
+        toggleButton.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+    end)
+    
+    -- Button Functionality
+    toggleButton.MouseButton1Click:Connect(function()
+        dsyncEnabled = not dsyncEnabled
+        updateButton()
+        createVisualizer()
+    end)
+    
+    return infoLabel
+end
+
+local function createVisualizer()
+    if clientVis then return end
+    
+    clientVis = Instance.new("Part")
+    clientVis.Size = Vector3.new(4, 6.5, 4)
+    clientVis.Color = Color3.fromRGB(0, 255, 100)
+    clientVis.Transparency = 0.45
+    clientVis.Anchored = true
+    clientVis.CanCollide = false
+    clientVis.Material = Enum.Material.Neon
+    clientVis.Parent = workspace
+    
+    serverVis = Instance.new("Part")
+    serverVis.Size = Vector3.new(4, 6.5, 4)
+    serverVis.Color = Color3.fromRGB(255, 40, 40)
+    serverVis.Transparency = 0.45
+    serverVis.Anchored = true
+    serverVis.CanCollide = false
+    serverVis.Material = Enum.Material.Neon
+    serverVis.Parent = workspace
+end
+
+local function updateButton()
+    if toggleButton then
+        if dsyncEnabled then
+            toggleButton.Text = "DISABLE DSYNC"
+            toggleButton.BackgroundColor3 = Color3.fromRGB(0, 140, 0)
+        else
+            toggleButton.Text = "ENABLE DSYNC"
+            toggleButton.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+        end
+    end
+end
+
+local function toggleDSync()
+    dsyncEnabled = not dsyncEnabled
+    createGui()
+    createVisualizer()
+    updateButton()
+    print("✅ [Sonder.gg] DSYNC Visualizer " .. (dsyncEnabled and "Enabled" or "Disabled"))
+end
+
+-- Main Loop
+local lastServerPos = Vector3.new()
+RunService.Heartbeat:Connect(function()
+    if not dsyncEnabled or not LP.Character or not infoLabel then return end
+    
+    local hrp = LP.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    
+    clientVis.CFrame = hrp.CFrame
+    lastServerPos = lastServerPos:Lerp(hrp.Position, 0.12)
+    serverVis.CFrame = CFrame.new(lastServerPos)
+    
+    local diff = (hrp.Position - lastServerPos).Magnitude
+    
+    infoLabel.Text = string.format(
+        "DSYNC STATUS: ACTIVE\n\n"..
+        "Client  →  X: %.1f   Y: %.1f   Z: %.1f\n"..
+        "Server →  X: %.1f   Y: %.1f   Z: %.1f\n\n"..
+        "Difference: %.2f studs",
+        hrp.Position.X, hrp.Position.Y, hrp.Position.Z,
+        lastServerPos.X, lastServerPos.Y, lastServerPos.Z,
+        diff
+    )
+end)
+
+-- Keyboard Toggle (Y)
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.Y then
+        toggleDSync()
+    end
+end)
+
+print("🛠️ [Sonder.gg DSYNC] Loaded\n• Drag red bar to move\n• Press Y or click button to toggle")
